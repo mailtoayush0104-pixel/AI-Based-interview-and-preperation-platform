@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrepAI — AI Interview Platform</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* HERO */
+    .hero {
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 8rem 6vw 4rem; position: relative; overflow: hidden;
+    }
+    .hero-orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+    }
+    .orb1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(99,102,241,.18), transparent 70%); top: 50%; left: 50%; transform: translate(-60%,-50%); }
+    .orb2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(6,182,212,.12), transparent 70%); top: 30%; right: 10%; }
+
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(99,102,241,.1); border: 1px solid rgba(99,102,241,.25);
+      color: #818cf8; padding: .35rem 1rem; border-radius: 100px;
+      font-size: .8rem; font-weight: 700; letter-spacing: .5px; margin-bottom: 2rem;
+    }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 6px #22d3ee; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+
+    .hero h1 { font-size: clamp(2.8rem,6.5vw,5.5rem); font-weight: 900; letter-spacing: -3px; line-height: 1.05; max-width: 820px; margin-bottom: 1.5rem; }
+    .hero h1 em { font-style: normal; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero p { font-size: 1.15rem; color: var(--muted); max-width: 540px; margin-bottom: 2.5rem; }
+
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 4rem; }
+
+    .hero-screenshot {
+      width: 100%; max-width: 960px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,.5), 0 0 0 1px var(--border);
+      position: relative;
+    }
+    .screenshot-bar {
+      background: var(--card); padding: .75rem 1.25rem;
+      display: flex; align-items: center; gap: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .screenshot-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .screenshot-content { padding: 1.5rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .mock-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1rem; min-height: 80px;
+    }
+    .mock-title { font-size: .75rem; color: var(--muted); margin-bottom: .5rem; }
+    .mock-val { font-size: 1.6rem; font-weight: 800; }
+    .mock-bar { height: 6px; background: var(--border); border-radius: 100px; margin-top: .5rem; overflow: hidden; }
+    .mock-fill { height: 100%; border-radius: 100px; }
+
+    /* LOGOS */
+    .logos-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 2.5rem; flex-wrap: wrap; padding: 2.5rem 6vw;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .logos-row span { font-size: .82rem; color: var(--muted); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; }
+
+    /* FEATURES */
+    .features { padding: 6rem 6vw; }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(300px,1fr)); gap: 1.5rem; margin-top: 3.5rem; }
+    .feat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem;
+      transition: border-color .3s, transform .3s; position: relative; overflow: hidden;
+    }
+    .feat-card::before { content: ''; position: absolute; top:0;left:0;right:0;height:2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); opacity:0; transition: opacity .3s; }
+    .feat-card:hover { border-color: rgba(99,102,241,.35); transform: translateY(-5px); }
+    .feat-card:hover::before { opacity: 1; }
+    .feat-icon { width: 48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1.25rem; }
+    .feat-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .5rem; }
+    .feat-card p { color: var(--muted); font-size: .9rem; }
+
+    /* HOW IT WORKS */
+    .how { padding: 5rem 6vw; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .steps-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 2rem; margin-top: 3rem; position: relative; }
+    .step-card { text-align:center; padding: 1.5rem; }
+    .step-num { width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;color:#fff;margin:0 auto 1.25rem; }
+    .step-card h3 { font-size:1rem;font-weight:700;margin-bottom:.4rem; }
+    .step-card p { color:var(--muted);font-size:.88rem; }
+
+    /* STATS */
+    .stats-section { padding: 5rem 6vw; display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:2rem;text-align:center; }
+    .big-stat-num { font-size: 3rem;font-weight:900;letter-spacing:-2px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+    .big-stat-label { color:var(--muted);font-size:.9rem; }
+
+    /* CTA BANNER */
+    .cta-banner {
+      margin: 4rem 6vw; padding: 4rem 3rem; border-radius: 20px; text-align: center;
+      background: linear-gradient(135deg, rgba(99,102,241,.15), rgba(6,182,212,.08));
+      border: 1px solid rgba(99,102,241,.2); position: relative; overflow: hidden;
+    }
+    .cta-banner h2 { font-size: clamp(1.8rem,3vw,2.5rem);font-weight:900;letter-spacing:-1.5px;margin-bottom:.75rem; }
+    .cta-banner p { color:var(--muted);margin-bottom:2rem; }
+    .cta-row { display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap; }
+    .email-input { padding:.8rem 1.2rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.92rem;outline:none;width:280px;transition:border-color .2s; }
+    .email-input:focus { border-color:var(--accent); }
+    .email-input::placeholder { color:var(--muted); }
+
+    /* FOOTER */
+    footer { padding: 3rem 6vw 1.5rem; border-top: 1px solid var(--border); display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:2rem; }
+    .foot-brand .logo-text { font-size:1.3rem;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+    .foot-brand p { color:var(--muted);font-size:.85rem;margin-top:.5rem;max-width:220px; }
+    .foot-col h4 { font-size:.82rem;font-weight:700;margin-bottom:.75rem;color:var(--text); }
+    .foot-col ul { list-style:none; }
+    .foot-col li { margin-bottom:.35rem; }
+    .foot-col a { color:var(--muted);font-size:.85rem;text-decoration:none;transition:color .2s; }
+    .foot-col a:hover { color:var(--text); }
+    .foot-bottom { text-align:center;padding:1.5rem;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);margin-top:2rem; }
+
+    @media(max-width:860px){ footer { grid-template-columns:1fr 1fr; } }
+    @media(max-width:540px){ footer { grid-template-columns:1fr; } .screenshot-content { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">PrepAI</a>
+  <ul class="nav-links">
+    <li><a href="index.html" class="active">Home</a></li>
+    <li><a href="dashboard.html">Dashboard</a></li>
+    <li><a href="upload.html">Upload Resume</a></li>
+    <li><a href="interview.html">Interview</a></li>
+    <li><a href="analysis.html">Analysis</a></li>
+    <li><a href="weakareas.html">Improve</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" data-toggle-theme><span class="theme-icon">☀️</span></button>
+    <a href="login.html" class="btn btn-outline btn-sm">Log in</a>
+    <a href="login.html" class="btn btn-primary btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero page">
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+  <div class="hero-eyebrow"><div class="dot-live"></div>AI-Powered Interview Platform</div>
+  <h1>Ace every <em>interview</em> with AI coaching</h1>
+  <p>PrepAI simulates real technical & HR interviews, analyzes your performance with computer vision & NLP, and pinpoints exactly where to improve.</p>
+  <div class="hero-actions">
+    <a href="upload.html" class="btn btn-primary btn-lg">🚀 Start Free Interview</a>
+    <a href="dashboard.html" class="btn btn-outline btn-lg">📊 View Dashboard</a>
+  </div>
+  <!-- Mock Screenshot — Empty State -->
+  <div class="hero-screenshot reveal">
+    <div class="screenshot-bar">
+      <div class="screenshot-dot" style="background:#ef4444"></div>
+      <div class="screenshot-dot" style="background:#f59e0b"></div>
+      <div class="screenshot-dot" style="background:#10b981"></div>
+      <span style="margin-left:.75rem;font-size:.8rem;color:var(--muted)">PrepAI Dashboard</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3.5rem 2rem;text-align:center;gap:1rem">
+      <div style="font-size:3rem;opacity:.25">📊</div>
+      <div style="font-weight:800;font-size:1rem">Your dashboard is waiting</div>
+      <div style="color:var(--muted);font-size:.88rem;max-width:320px">Complete your first mock interview to see scores, trends, and AI-powered insights here.</div>
+      <a href="upload.html" class="btn btn-primary btn-sm" style="margin-top:.25rem">🚀 Start First Interview</a>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="reveal" style="text-align:center;margin-bottom:.5rem">
+    <span class="section-tag">Platform Features</span>
+    <h2 class="section-title" style="margin:0 auto .75rem">Everything you need to get hired</h2>
+    <p class="section-sub" style="margin:0 auto">From resume parsing to emotion detection — PrepAI handles the full interview prep journey.</p>
+  </div>
+  <div class="feat-grid">
+    <div class="feat-card reveal">
+      <div class="feat-icon" style="background:rgba(99,102,241,.12)">🤖</div>
+      <h3>AI Mock Interviews</h3>
+      <p>Simulated technical & HR rounds with a realistic AI interviewer avatar. Questions adapt to your skill level in real time.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="feat-icon" style="background:rgba(6,182,212,.1)">📄</div>
+      <h3>Resume-Based Questions</h3>
+      <p>Upload your resume and AI extracts C++, DSA, OOP skills to generate hyper-relevant, personalized interview questions.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="feat-icon" style="background:rgba(16,185,129,.1)">🎤</div>
+      <h3>Voice & Video Analysis</h3>
+      <p>Speech-to-text, filler word detection, pace analysis, and real-time facial emotion tracking via computer vision.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="feat-icon" style="background:rgba(245,158,11,.1)">🧠</div>
+      <h3>C++ Deep Dive</h3>
+      <p>Questions on OOP, memory management, STL, templates, virtual functions, RAII, smart pointers, and more.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="feat-icon" style="background:rgba(139,92,246,.1)">📊</div>
+      <h3>Performance Dashboard</h3>
+      <p>Radar charts, progress bars, and trend graphs showing topic-wise accuracy, confidence, and communication scores.</p>
+    </div>
+    <div class="feat-card reveal">
+      <div class="feat-icon" style="background:rgba(239,68,68,.1)">🔍</div>
+      <h3>Weak Area Detection</h3>
+      <p>AI pinpoints your weakest topics and auto-generates a custom improvement plan with resources and practice sets.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how">
+  <div class="reveal" style="text-align:center">
+    <span class="section-tag">How It Works</span>
+    <h2 class="section-title" style="margin:0 auto .75rem">From resume to offer in 5 steps</h2>
+    <p class="section-sub" style="margin:0 auto">Get fully interview-ready in a structured, AI-guided journey.</p>
+  </div>
+  <div class="steps-row">
+    <div class="step-card reveal"><div class="step-num">1</div><h3>Upload Resume</h3><p>Drop your PDF/DOC — AI parses skills, projects, and experience in seconds.</p></div>
+    <div class="step-card reveal"><div class="step-num">2</div><h3>Generate Questions</h3><p>AI crafts C++ technical, behavioral, and resume-specific questions at your difficulty.</p></div>
+    <div class="step-card reveal"><div class="step-num">3</div><h3>Interview Session</h3><p>Face the AI interviewer in a real-time session with voice, video, or text answers.</p></div>
+    <div class="step-card reveal"><div class="step-num">4</div><h3>Get AI Analysis</h3><p>Detailed breakdown of voice clarity, confidence, emotion, and answer accuracy.</p></div>
+    <div class="step-card reveal"><div class="step-num">5</div><h3>Track & Improve</h3><p>Dashboard shows growth trends. AI suggests targeted resources to close weak areas.</p></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-section">
+  <div class="reveal"><div class="big-stat-num">—</div><div class="big-stat-label">Students Placed</div></div>
+  <div class="reveal"><div class="big-stat-num">—</div><div class="big-stat-label">Mock Interviews Done</div></div>
+  <div class="reveal"><div class="big-stat-num">—</div><div class="big-stat-label">C++ Questions Library</div></div>
+  <div class="reveal"><div class="big-stat-num">—</div><div class="big-stat-label">Avg Score Improvement</div></div>
+</div>
+
+<!-- CTA BANNER -->
+<div class="cta-banner reveal">
+  <h2>Ready to crack your dream interview?</h2>
+  <p>Start preparing smarter with AI. No credit card required.</p>
+  <div class="cta-row">
+    <input class="email-input" type="email" placeholder="Enter your college email" />
+    <a href="upload.html" class="btn btn-primary btn-lg">Start for free →</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-brand">
+    <div class="logo-text">PrepAI</div>
+    <p>The AI-powered interview platform built for C++ developers and tech job seekers.</p>
+  </div>
+  <div class="foot-col"><h4>Product</h4><ul><li><a href="upload.html">Resume Upload</a></li><li><a href="interview.html">Mock Interview</a></li><li><a href="analysis.html">Analysis</a></li><li><a href="weakareas.html">Improvement</a></li></ul></div>
+  <div class="foot-col"><h4>Topics</h4><ul><li><a href="#">C++ OOP</a></li><li><a href="#">STL & Templates</a></li><li><a href="#">DSA</a></li><li><a href="#">System Design</a></li></ul></div>
+  <div class="foot-col"><h4>Company</h4><ul><li><a href="#">About</a></li><li><a href="#">Blog</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul></div>
+</footer>
+<div class="foot-bottom">© 2026 PrepAI, Inc. All rights reserved. Built for ambitious tech students.</div>
+
+<script src="app.js"></script>
+</body>
+</html>
