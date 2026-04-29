@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interview Session — PrepAI</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    body { overflow: hidden; }
+    .interview-shell {
+      display: grid; grid-template-columns: 320px 1fr;
+      height: 100vh; padding-top: 62px;
+    }
+
+    /* SIDEBAR PANEL */
+    .iv-sidebar {
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .iv-sidebar-head {
+      padding: 1.25rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: .75rem;
+    }
+    .session-info h4 { font-weight: 800; font-size: .95rem; }
+    .session-info p { font-size: .78rem; color: var(--muted); }
+
+    .iv-qlist { padding: 1rem; flex: 1; overflow-y: auto; }
+    .iv-q-item {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .65rem .85rem; border-radius: var(--radius-sm);
+      font-size: .85rem; margin-bottom: .3rem; cursor: pointer;
+      transition: background .2s; border: 1px solid transparent;
+    }
+    .iv-q-item:hover { background: var(--card); }
+    .iv-q-item.active { background: rgba(99,102,241,.1); border-color: rgba(99,102,241,.25); color: var(--accent); }
+    .iv-q-item.done { color: var(--success); }
+    .iv-q-item.skip { color: var(--muted); }
+    .q-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 800; flex-shrink: 0; }
+    .q-num.active { background: var(--accent); color: #fff; }
+    .q-num.done { background: var(--success); color: #fff; }
+    .q-num.pending { background: var(--border); color: var(--muted); }
+    .q-topic { font-size: .72rem; color: var(--muted); }
+
+    /* MAIN AREA */
+    .iv-main { display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
+
+    /* TOP BAR */
+    .iv-topbar {
+      padding: .85rem 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 1rem; flex-shrink: 0;
+    }
+    .timer-display {
+      display: flex; align-items: center; gap: .5rem;
+      background: var(--card); border: 1px solid var(--border);
+      padding: .4rem .9rem; border-radius: var(--radius-sm);
+      font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums;
+    }
+    .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+
+    .session-prog { flex: 1; }
+    .prog-label { font-size: .78rem; color: var(--muted); margin-bottom: .3rem; }
+    .realtime-sentiment {
+      display: flex; gap: .75rem; align-items: center; margin-left: auto;
+    }
+    .sentiment-chip {
+      padding: .3rem .75rem; border-radius: 100px; font-size: .78rem; font-weight: 700;
+      display: flex; align-items: center; gap: .35rem;
+    }
+    .sc-conf { background: rgba(16,185,129,.12); color: #34d399; }
+    .sc-emot { background: rgba(99,102,241,.12); color: #818cf8; }
+    .sc-pace { background: rgba(245,158,11,.12); color: #fbbf24; }
+
+    /* CONTENT AREA */
+    .iv-content { flex: 1; display: grid; grid-template-columns: 1fr 280px; overflow: hidden; gap: 0; }
+
+    /* QUESTION AREA */
+    .iv-question-area { padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; }
+    .q-label { font-size: .75rem; font-weight: 700; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: .5rem; }
+    .q-text { font-size: 1.15rem; font-weight: 700; line-height: 1.5; margin-bottom: 1.5rem; }
+    .q-hint { background: rgba(6,182,212,.07); border: 1px solid rgba(6,182,212,.15); border-radius: var(--radius-sm); padding: .75rem 1rem; font-size: .85rem; color: var(--muted2); margin-bottom: 1.5rem; display: flex; gap: .5rem; }
+
+    /* ANSWER TABS */
+    .answer-section { flex: 1; display: flex; flex-direction: column; }
+    .answer-tabs { display: flex; gap: .25rem; margin-bottom: 1rem; }
+    .answer-tab { padding: .45rem 1rem; border-radius: 6px; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; border: 1px solid var(--border); background: var(--card); transition: all .2s; }
+    .answer-tab.active { border-color: var(--accent); background: rgba(99,102,241,.1); color: var(--accent); }
+
+    /* VOICE */
+    .voice-panel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
+    .mic-btn {
+      width: 90px; height: 90px; border-radius: 50%; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      box-shadow: 0 0 30px rgba(99,102,241,.4); transition: all .3s; position: relative;
+    }
+    .mic-btn.recording { animation: mic-pulse 1s infinite; box-shadow: 0 0 0 0 rgba(99,102,241,.7); }
+    @keyframes mic-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(99,102,241,.7); }
+      70% { box-shadow: 0 0 0 20px rgba(99,102,241,0); }
+      100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+    }
+    .waveform { display: flex; align-items: center; gap: 3px; height: 48px; }
+    .wave-bar { width: 4px; border-radius: 2px; background: var(--accent); animation: wave 0.8s ease-in-out infinite; }
+    .wave-bar:nth-child(1) { animation-delay: 0s; }
+    .wave-bar:nth-child(2) { animation-delay: .1s; }
+    .wave-bar:nth-child(3) { animation-delay: .2s; }
+    .wave-bar:nth-child(4) { animation-delay: .3s; }
+    .wave-bar:nth-child(5) { animation-delay: .4s; }
+    .wave-bar:nth-child(6) { animation-delay: .3s; }
+    .wave-bar:nth-child(7) { animation-delay: .2s; }
+    .wave-bar:nth-child(8) { animation-delay: .1s; }
+    @keyframes wave { 0%,100%{height:8px} 50%{height:40px} }
+
+    /* TEXT */
+    .text-panel textarea {
+      width: 100%; flex: 1; resize: none; padding: 1rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-size: .95rem;
+      outline: none; transition: border-color .2s; font-family: inherit; line-height: 1.7;
+      min-height: 180px;
+    }
+    .text-panel textarea:focus { border-color: var(--accent); }
+
+    /* CODE */
+    .code-panel { flex: 1; position: relative; }
+    .code-editor {
+      width: 100%; height: 100%; min-height: 200px; resize: none;
+      background: #0d1117; border: 1px solid var(--border); border-radius: var(--radius);
+      color: #c9d1d9; font-size: .88rem; font-family: 'Consolas', 'Courier New', monospace;
+      padding: 1rem; outline: none; line-height: 1.6;
+    }
+    .code-toolbar { display: flex; gap: .5rem; margin-bottom: .5rem; }
+
+    /* ACTION BAR */
+    .iv-actionbar {
+      padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: .75rem; flex-shrink: 0;
+    }
+
+    /* AI PANEL */
+    .iv-ai-panel {
+      background: var(--surface); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .ai-head { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+    .ai-head h4 { font-size: .88rem; font-weight: 800; margin-bottom: .15rem; }
+    .ai-head p { font-size: .76rem; color: var(--muted); }
+
+    .ai-interviewer { padding: 1.25rem; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+    .ai-name { font-size: .88rem; font-weight: 700; }
+    .ai-status { font-size: .75rem; color: var(--muted); }
+
+    .realtime-scores { padding: 1rem 1.25rem; }
+    .rs-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: .85rem; }
+    .rs-label { font-size: .8rem; color: var(--muted); font-weight: 600; }
+    .rs-val { font-size: .88rem; font-weight: 800; }
+
+    .ai-feedback-feed { padding: 1rem 1.25rem; flex: 1; overflow-y: auto; }
+    .ai-feedback-feed h4 { font-size: .8rem; font-weight: 700; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: .75rem; }
+    .feedback-msg {
+      font-size: .82rem; color: var(--muted2); line-height: 1.6;
+      padding: .6rem; background: var(--card); border-radius: var(--radius-sm);
+      border-left: 3px solid var(--accent); margin-bottom: .5rem;
+    }
+    .feedback-msg.warn { border-left-color: var(--warn); }
+    .feedback-msg.ok { border-left-color: var(--success); }
+
+    @media(max-width:1100px){ .iv-ai-panel { display: none; } .iv-content { grid-template-columns: 1fr; } }
+    @media(max-width:760px){ .interview-shell { grid-template-columns: 1fr; } .iv-sidebar { display: none; } }
+  </style>
+</head>
+<body>
+<nav style="z-index:300">
+  <a href="index.html" class="nav-logo">PrepAI</a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Dashboard</a></li>
+    <li><a href="interview.html" class="active">Interview</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" data-toggle-theme><span class="theme-icon">☀️</span></button>
+    <span class="badge badge-red" style="padding:.3rem .8rem">● LIVE SESSION</span>
+    <a href="analysis.html" class="btn btn-outline btn-sm" onclick="return confirm('End session and view results?')">End Session</a>
+  </div>
+</nav>
+
+<div class="interview-shell">
+  <!-- SIDEBAR -->
+  <div class="iv-sidebar">
+    <div class="iv-sidebar-head">
+      <div style="background:rgba(99,102,241,.15);width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center">💼</div>
+      <div class="session-info">
+        <h4>Technical Round</h4>
+        <p>C++ · Medium · 28 Questions</p>
+      </div>
+    </div>
+    <div class="iv-qlist">
+      <div style="font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:.5rem">C++ Technical</div>
+      <div class="iv-q-item done"><div class="q-num done">✓</div><div><div>Virtual functions vs pure virtual</div><div class="q-topic">OOP · Easy</div></div></div>
+      <div class="iv-q-item done"><div class="q-num done">✓</div><div><div>Explain RAII with example</div><div class="q-topic">Memory · Medium</div></div></div>
+      <div class="iv-q-item active"><div class="q-num active">3</div><div><div>Smart pointers: unique_ptr vs shared_ptr</div><div class="q-topic">Memory · Medium</div></div></div>
+      <div class="iv-q-item"><div class="q-num pending">4</div><div><div>Implement a custom allocator</div><div class="q-topic">Memory · Hard</div></div></div>
+      <div class="iv-q-item"><div class="q-num pending">5</div><div><div>STL containers comparison</div><div class="q-topic">STL · Medium</div></div></div>
+      <div class="iv-q-item"><div class="q-num pending">6</div><div><div>Template metaprogramming basics</div><div class="q-topic">Templates · Hard</div></div></div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:.75rem 0 .5rem">DSA</div>
+      <div class="iv-q-item"><div class="q-num pending">7</div><div><div>Dijkstra's algorithm in C++</div><div class="q-topic">Graph · Medium</div></div></div>
+      <div class="iv-q-item"><div class="q-num pending">8</div><div><div>Dynamic programming: LCS</div><div class="q-topic">DP · Hard</div></div></div>
+      <div style="font-size:.72rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:.75rem 0 .5rem">Behavioral</div>
+      <div class="iv-q-item"><div class="q-num pending">9</div><div><div>Describe a challenging project</div><div class="q-topic">HR · Easy</div></div></div>
+      <div class="iv-q-item"><div class="q-num pending">10</div><div><div>How do you handle deadlines?</div><div class="q-topic">HR · Easy</div></div></div>
+    </div>
+    <div style="padding:1rem;border-top:1px solid var(--border)">
+      <div style="font-size:.8rem;color:var(--muted);margin-bottom:.4rem">Session Progress</div>
+      <div class="prog-bar"><div class="prog-bar-fill" style="width:28.5%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:.3rem">Q3 of 10 completed</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="iv-main">
+    <!-- TOP BAR -->
+    <div class="iv-topbar">
+      <div class="timer-display"><div class="timer-dot"></div><span id="timerDisplay">24:38</span></div>
+      <div class="session-prog">
+        <div class="prog-label">Q3 of 10 — Smart Pointers · Memory Management · Medium</div>
+        <div class="prog-bar" style="height:5px">
+          <div class="prog-bar-fill" style="width:28%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div>
+        </div>
+      </div>
+      <div class="realtime-sentiment">
+        <div class="sentiment-chip sc-conf" id="confChip">😤 Conf: 72%</div>
+        <div class="sentiment-chip sc-emot" id="emotChip">😊 Focused</div>
+        <div class="sentiment-chip sc-pace" id="paceChip">🎙 Pace: Good</div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="iv-content">
+      <div class="iv-question-area">
+        <div class="q-label">Question 3 of 10 · C++ Memory Management · Medium</div>
+        <div class="q-text">Explain the difference between <code style="background:rgba(99,102,241,.15);padding:.1rem .4rem;border-radius:4px;font-family:monospace">unique_ptr</code> and <code style="background:rgba(99,102,241,.15);padding:.1rem .4rem;border-radius:4px;font-family:monospace">shared_ptr</code> in C++. When would you use each, and what are the performance implications of <code style="background:rgba(99,102,241,.15);padding:.1rem .4rem;border-radius:4px;font-family:monospace">shared_ptr</code>'s reference counting?</div>
+        <div class="q-hint">💡 Hint: Think about ownership semantics, thread safety of control block, and use_count overhead.</div>
+
+        <!-- Answer Tabs -->
+        <div class="answer-section">
+          <div class="answer-tabs">
+            <div class="answer-tab active" onclick="switchTab(this,'voice-panel')">🎤 Voice</div>
+            <div class="answer-tab" onclick="switchTab(this,'text-panel')">✍️ Text</div>
+            <div class="answer-tab" onclick="switchTab(this,'code-panel')">💻 Code</div>
+          </div>
+
+          <!-- Voice Panel -->
+          <div id="voice-panel" class="voice-panel">
+            <div class="waveform" id="waveform" style="opacity:0">
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+              <div class="wave-bar" style="height:8px"></div>
+            </div>
+            <button class="mic-btn" id="micBtn" onclick="toggleRecording()">🎤</button>
+            <div style="text-align:center">
+              <div style="font-weight:700" id="micStatus">Click to start recording</div>
+              <div style="font-size:.82rem;color:var(--muted);margin-top:.25rem">Your answer will be transcribed in real time</div>
+            </div>
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;width:100%;min-height:80px;font-size:.9rem;line-height:1.7;color:var(--muted2)" id="transcript">
+              Transcript will appear here as you speak...
+            </div>
+          </div>
+
+          <!-- Text Panel -->
+          <div id="text-panel" class="text-panel" style="display:none;flex-direction:column;flex:1">
+            <textarea placeholder="Type your answer here...
+
+unique_ptr represents exclusive ownership — only one pointer can own the resource at a time..."></textarea>
+          </div>
+
+          <!-- Code Panel -->
+          <div id="code-panel" class="code-panel" style="display:none">
+            <div class="code-toolbar">
+              <select class="input" style="width:auto;padding:.3rem .75rem;font-size:.82rem">
+                <option>C++17</option><option>C++14</option><option>C++20</option>
+              </select>
+              <button class="btn btn-outline btn-sm" onclick="showToast('Code compiled! No errors.','success')">▶ Run</button>
+            </div>
+            <textarea class="code-editor" spellcheck="false">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+
+// unique_ptr — exclusive ownership
+void demo_unique() {
+    auto p1 = std::make_unique&lt;int&gt;(42);
+    // auto p2 = p1; // ERROR: can't copy
+    auto p2 = std::move(p1); // OK: transfer ownership
+    // p1 is now nullptr
+}
+
+// shared_ptr — shared ownership with ref-count
+void demo_shared() {
+    auto s1 = std::make_shared&lt;int&gt;(100);
+    auto s2 = s1; // ref count = 2
+    std::cout &lt;&lt; s1.use_count() &lt;&lt; "\n"; // 2
+    // Memory freed when last shared_ptr goes out of scope
+}
+
+int main() {
+    demo_unique();
+    demo_shared();
+    return 0;
+}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI PANEL -->
+      <div class="iv-ai-panel">
+        <div class="ai-head"><h4>🤖 AI Interviewer</h4><p>Real-time analysis active</p></div>
+        <div class="ai-interviewer">
+          <div class="ai-avatar" style="width:64px;height:64px;font-size:1.75rem">🤖</div>
+          <div class="ai-name">Alex (AI)</div>
+          <div class="ai-status">● Listening to your answer</div>
+        </div>
+
+        <div class="realtime-scores">
+          <div style="font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:.75rem">Live Metrics</div>
+          <div class="rs-row"><span class="rs-label">Confidence</span><span class="rs-val" style="color:#10b981" id="liveConf">72%</span></div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" id="confBar" style="width:72%;background:#10b981"></div></div>
+          <div class="rs-row"><span class="rs-label">Voice Clarity</span><span class="rs-val" style="color:#6366f1" id="liveClarity">85%</span></div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" id="clarityBar" style="width:85%;background:#6366f1"></div></div>
+          <div class="rs-row"><span class="rs-label">Pace (WPM)</span><span class="rs-val" id="livePace">138</span></div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" id="paceBar" style="width:69%;background:#f59e0b"></div></div>
+          <div class="rs-row"><span class="rs-label">Emotion</span><span class="rs-val" id="liveEmot">😊 Focused</span></div>
+          <div class="rs-row"><span class="rs-label">Filler Words</span><span class="rs-val" style="color:#f59e0b" id="liveFillers">3</span></div>
+        </div>
+
+        <div class="ai-feedback-feed">
+          <h4>AI Feedback</h4>
+          <div class="feedback-msg ok">Good structure — starting with ownership semantics.</div>
+          <div class="feedback-msg warn">Slow down slightly — pace is a bit fast (138 WPM).</div>
+          <div class="feedback-msg">Mention reference count thread safety (atomic ops).</div>
+          <div class="feedback-msg ok">Eye contact maintained — good confidence signal.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION BAR -->
+    <div class="iv-actionbar">
+      <button class="btn btn-outline btn-sm" onclick="showToast('Question skipped','warn')">⏭ Skip</button>
+      <button class="btn btn-ghost btn-sm">🔁 Repeat</button>
+      <div style="flex:1"></div>
+      <span style="font-size:.82rem;color:var(--muted)">Time remaining: <strong id="timeLeft">24:38</strong></span>
+      <a href="analysis.html" class="btn btn-success btn-md">Submit Answer →</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Timer
+  let secs = 1478;
+  function tick() {
+    secs--;
+    if (secs < 0) { clearInterval(timerIv); return; }
+    const m = String(Math.floor(secs / 60)).padStart(2,'0');
+    const s = String(secs % 60).padStart(2,'0');
+    document.getElementById('timerDisplay').textContent = m + ':' + s;
+    document.getElementById('timeLeft').textContent = m + ':' + s;
+  }
+  const timerIv = setInterval(tick, 1000);
+
+  // Fluctuate live metrics
+  setInterval(() => {
+    const conf = 65 + Math.floor(Math.random() * 20);
+    const clarity = 78 + Math.floor(Math.random() * 15);
+    const pace = 120 + Math.floor(Math.random() * 30);
+    document.getElementById('liveConf').textContent = conf + '%';
+    document.getElementById('confBar').style.width = conf + '%';
+    document.getElementById('liveClarity').textContent = clarity + '%';
+    document.getElementById('clarityBar').style.width = clarity + '%';
+    document.getElementById('livePace').textContent = pace;
+    document.getElementById('paceBar').style.width = (pace / 200 * 100) + '%';
+    const emotions = ['😊 Focused','😌 Calm','😃 Confident','🤔 Thinking'];
+    document.getElementById('liveEmot').textContent = emotions[Math.floor(Math.random() * emotions.length)];
+    document.getElementById('confChip').textContent = `😤 Conf: ${conf}%`;
+    document.getElementById('emotChip').textContent = emotions[Math.floor(Math.random() * emotions.length)].split(' ')[1];
+    const paces = ['🎙 Pace: Good','🎙 Pace: Fast','🎙 Pace: Slow'];
+    document.getElementById('paceChip').textContent = paces[Math.floor(Math.random() * paces.length)];
+  }, 2500);
+
+  // Recording
+  let recording = false;
+  const transcripts = [
+    'So, unique_ptr represents exclusive ownership...',
+    'unique_ptr represents exclusive ownership — only one pointer can own the resource at a time. It uses move semantics...',
+    'unique_ptr represents exclusive ownership — only one pointer can own the resource. shared_ptr uses reference counting with an atomic counter in the control block...',
+    'The key difference is ownership: unique_ptr is exclusive and has zero overhead, while shared_ptr maintains a reference count using atomic operations, which adds overhead especially in multi-threaded scenarios...'
+  ];
+  let tIdx = 0;
+  let tInterval;
+  function toggleRecording() {
+    recording = !recording;
+    const btn = document.getElementById('micBtn');
+    const wf = document.getElementById('waveform');
+    const status = document.getElementById('micStatus');
+    if (recording) {
+      btn.classList.add('recording');
+      btn.textContent = '⏹';
+      wf.style.opacity = '1';
+      status.textContent = '● Recording...';
+      tIdx = 0;
+      tInterval = setInterval(() => {
+        if (tIdx < transcripts.length) {
+          document.getElementById('transcript').textContent = transcripts[tIdx++];
+        }
+      }, 1800);
+    } else {
+      btn.classList.remove('recording');
+      btn.textContent = '🎤';
+      wf.style.opacity = '0';
+      status.textContent = 'Click to record again';
+      clearInterval(tInterval);
+    }
+  }
+
+  // Tab switching
+  function switchTab(el, panelId) {
+    document.querySelectorAll('.answer-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    ['voice-panel','text-panel','code-panel'].forEach(id => {
+      const p = document.getElementById(id);
+      if (p) p.style.display = id === panelId ? (id === 'voice-panel' ? 'flex' : 'flex') : 'none';
+    });
+  }
+</script>
+</body>
+</html>

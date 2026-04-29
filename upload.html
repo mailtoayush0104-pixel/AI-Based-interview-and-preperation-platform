@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Resume — PrepAI</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .upload-page { padding: 90px 6vw 4rem; max-width: 1100px; margin: 0 auto; }
+    h1.page-title { font-size: 2rem; font-weight: 900; letter-spacing: -1.5px; margin-bottom: .35rem; }
+    .page-sub { color: var(--muted); margin-bottom: 2.5rem; }
+
+    /* DROP ZONE */
+    .drop-zone {
+      border: 2px dashed var(--border2); border-radius: 18px;
+      padding: 3.5rem 2rem; text-align: center; cursor: pointer;
+      transition: border-color .3s, background .3s; position: relative;
+      background: var(--card);
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent); background: rgba(99,102,241,.04);
+    }
+    .drop-icon { font-size: 3.5rem; margin-bottom: 1rem; display: block; }
+    .drop-zone h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: .4rem; }
+    .drop-zone p { color: var(--muted); font-size: .9rem; }
+    .drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .file-types { display: flex; gap: .5rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+
+    /* UPLOAD PROGRESS */
+    .upload-progress { display: none; }
+    .upload-progress.show { display: block; }
+    .upload-file-row {
+      display: flex; align-items: center; gap: 1rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem;
+    }
+    .file-icon { font-size: 2rem; }
+    .file-info { flex: 1; }
+    .file-name { font-weight: 700; font-size: .95rem; margin-bottom: .35rem; }
+    .file-size { color: var(--muted); font-size: .82rem; }
+
+    /* PARSING STEPS */
+    .parse-steps { margin-top: 1.5rem; }
+    .parse-step {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .75rem; border-radius: var(--radius-sm);
+      font-size: .9rem; margin-bottom: .4rem;
+    }
+    .parse-step .ps-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; }
+    .parse-step.pending .ps-icon { background: var(--border); color: var(--muted); }
+    .parse-step.loading .ps-icon { background: rgba(99,102,241,.15); }
+    .parse-step.done .ps-icon { background: rgba(16,185,129,.15); color: var(--success); }
+    .parse-step.done { color: var(--text); }
+    .parse-step.pending { color: var(--muted); }
+
+    /* EXTRACTED DATA */
+    .extracted { display: none; }
+    .extracted.show { display: block; }
+    .skill-tags { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .skill-tag {
+      padding: .3rem .85rem; border-radius: 100px; font-size: .82rem; font-weight: 600;
+      border: 1px solid var(--border2); background: var(--surface); color: var(--text);
+      display: flex; align-items: center; gap: .4rem;
+      transition: all .2s;
+    }
+    .skill-tag:hover { border-color: var(--accent); color: var(--accent); }
+    .skill-tag .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    .exp-item { padding: .85rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: .6rem; }
+    .exp-title { font-weight: 700; font-size: .92rem; }
+    .exp-sub { color: var(--muted); font-size: .82rem; margin-top: .2rem; }
+
+    /* DIFFICULTY */
+    .diff-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }
+    .diff-card {
+      border: 2px solid var(--border); border-radius: var(--radius); padding: 1.25rem; text-align: center;
+      cursor: pointer; transition: all .25s; background: var(--card);
+    }
+    .diff-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+    .diff-card.selected { border-color: var(--accent); background: rgba(99,102,241,.06); }
+    .diff-card .diff-emoji { font-size: 2rem; margin-bottom: .5rem; display: block; }
+    .diff-card h4 { font-weight: 800; margin-bottom: .25rem; }
+    .diff-card p { font-size: .82rem; color: var(--muted); }
+
+    /* QUESTION TYPES */
+    .qtype-row { display: flex; gap: .75rem; flex-wrap: wrap; }
+    .qtype-btn {
+      padding: .5rem 1.1rem; border-radius: 100px; font-size: .85rem; font-weight: 600;
+      border: 1px solid var(--border2); background: var(--surface); color: var(--muted);
+      cursor: pointer; transition: all .2s;
+    }
+    .qtype-btn.active { background: rgba(99,102,241,.12); border-color: var(--accent); color: var(--accent); }
+
+    @media(max-width:640px){ .diff-grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">PrepAI</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="dashboard.html">Dashboard</a></li>
+    <li><a href="upload.html" class="active">Upload Resume</a></li>
+    <li><a href="interview.html">Interview</a></li>
+    <li><a href="analysis.html">Analysis</a></li>
+    <li><a href="weakareas.html">Improve</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" data-toggle-theme><span class="theme-icon">☀️</span></button>
+    <a href="interview.html" class="btn btn-primary btn-sm">Start Interview</a>
+  </div>
+</nav>
+
+<div class="upload-page page">
+  <h1 class="page-title">📄 Upload Your Resume</h1>
+  <p class="page-sub">AI parses your resume and generates personalized C++ & technical interview questions.</p>
+
+  <div class="grid-2" style="gap:2rem;align-items:start">
+    <!-- LEFT COLUMN -->
+    <div>
+      <!-- Drop Zone -->
+      <div class="drop-zone" id="dropZone">
+        <input type="file" accept=".pdf,.doc,.docx" id="fileInput" />
+        <span class="drop-icon">📂</span>
+        <h3>Drag & Drop your resume here</h3>
+        <p>or click to browse from your computer</p>
+        <div class="file-types">
+          <span class="badge badge-purple">PDF</span>
+          <span class="badge badge-cyan">DOC</span>
+          <span class="badge badge-green">DOCX</span>
+        </div>
+      </div>
+
+      <!-- Upload Progress -->
+      <div class="upload-progress" id="uploadProgress" style="margin-top:1.5rem">
+        <div class="upload-file-row">
+          <div class="file-icon">📄</div>
+          <div class="file-info">
+            <div class="file-name" id="fileName">resume.pdf</div>
+            <div class="file-size" id="fileSize">2.4 MB</div>
+            <div class="prog-bar" style="margin-top:.6rem">
+              <div class="prog-bar-fill" id="uploadBar" style="width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div>
+            </div>
+          </div>
+          <div id="uploadPct" style="font-weight:800;font-size:.9rem;min-width:36px">0%</div>
+        </div>
+
+        <div class="parse-steps">
+          <div class="parse-step pending" id="ps1">
+            <div class="ps-icon">⏳</div><span>Uploading file...</span>
+          </div>
+          <div class="parse-step pending" id="ps2">
+            <div class="ps-icon">⏳</div><span>Extracting text with OCR...</span>
+          </div>
+          <div class="parse-step pending" id="ps3">
+            <div class="ps-icon">⏳</div><span>Detecting skills & technologies...</span>
+          </div>
+          <div class="parse-step pending" id="ps4">
+            <div class="ps-icon">⏳</div><span>Analyzing projects & experience...</span>
+          </div>
+          <div class="parse-step pending" id="ps5">
+            <div class="ps-icon">⏳</div><span>Generating interview questions...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configure Interview -->
+      <div class="extracted" id="configSection" style="margin-top:2rem">
+        <div class="card" style="margin-bottom:1.25rem">
+          <h3 style="font-weight:800;margin-bottom:1.25rem">⚙️ Configure Interview</h3>
+          <div class="form-group">
+            <label class="label">Interview Type</label>
+            <div class="qtype-row" id="qtypeRow">
+              <button class="qtype-btn active">C++ Technical</button>
+              <button class="qtype-btn active">DSA</button>
+              <button class="qtype-btn active">Python</button>
+              <button class="qtype-btn active">SQL</button>
+              <button class="qtype-btn active">Behavioral/HR</button>
+              <button class="qtype-btn">System Design</button>
+              <button class="qtype-btn">Resume-based</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label">Difficulty</label>
+            <div class="diff-grid">
+              <div class="diff-card" onclick="selectDiff(this)">
+                <span class="diff-emoji">🌱</span><h4>Easy</h4><p>Fundamentals & basics</p>
+              </div>
+              <div class="diff-card selected" onclick="selectDiff(this)">
+                <span class="diff-emoji">⚡</span><h4>Medium</h4><p>Industry standard level</p>
+              </div>
+              <div class="diff-card" onclick="selectDiff(this)">
+                <span class="diff-emoji">🔥</span><h4>Hard</h4><p>FAANG-level challenges</p>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label">Duration</label>
+            <select class="input">
+              <option>15 minutes — Quick round</option>
+              <option selected>30 minutes — Standard round</option>
+              <option>45 minutes — Full interview</option>
+              <option>60 minutes — Complete simulation</option>
+            </select>
+          </div>
+          <a href="interview.html" class="btn btn-primary btn-md" style="width:100%;justify-content:center;margin-top:.5rem">
+            🎤 Start Interview Session →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN — Extracted Data -->
+    <div class="extracted" id="extractedData">
+      <div class="card" style="margin-bottom:1.25rem">
+        <h3 style="font-weight:800;margin-bottom:1rem">✅ Resume Parsed Successfully</h3>
+        <div style="display:flex;gap:.75rem;align-items:center;margin-bottom:1rem">
+          <div style="width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.4rem">👤</div>
+          <div>
+            <div style="font-weight:800">Ayush Rathi</div>
+            <div style="font-size:.82rem;color:var(--muted)">B.Tech CSE • Seeking SDE roles</div>
+          </div>
+        </div>
+
+        <h4 style="font-size:.82rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:.6rem">Detected Skills</h4>
+        <div class="skill-tags" style="margin-bottom:1.25rem">
+          <span class="skill-tag"><span class="dot" style="background:#6366f1"></span>C++</span>
+          <span class="skill-tag"><span class="dot" style="background:#06b6d4"></span>OOP</span>
+          <span class="skill-tag"><span class="dot" style="background:#10b981"></span>STL</span>
+          <span class="skill-tag"><span class="dot" style="background:#8b5cf6"></span>DSA</span>
+          <span class="skill-tag"><span class="dot" style="background:#f59e0b"></span>Pointers</span>
+          <span class="skill-tag"><span class="dot" style="background:#ef4444"></span>RAII</span>
+          <span class="skill-tag"><span class="dot" style="background:#06b6d4"></span>Python</span>
+          <span class="skill-tag"><span class="dot" style="background:#10b981"></span>Git</span>
+          <span class="skill-tag"><span class="dot" style="background:#6366f1"></span>SQL</span>
+        </div>
+
+        <h4 style="font-size:.82rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:.6rem">Experience</h4>
+        <div class="exp-item"><div class="exp-title">SDE Intern — TechCorp Pvt Ltd</div><div class="exp-sub">May 2024 – Aug 2024 · Optimized C++ backend reducing latency by 40%</div></div>
+        <div class="exp-item"><div class="exp-title">Competitive Programmer — Codeforces</div><div class="exp-sub">Rating: 1650 · 300+ problems solved in C++</div></div>
+
+        <h4 style="font-size:.82rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:.75rem 0 .6rem">Projects</h4>
+        <div class="exp-item"><div class="exp-title">Custom Memory Allocator (C++17)</div><div class="exp-sub">Implemented pool allocator with RAII; 2x faster than std::allocator in benchmarks</div></div>
+        <div class="exp-item"><div class="exp-title">STL-compatible Graph Library</div><div class="exp-sub">Template-based graph library supporting BFS, DFS, Dijkstra, Prim's algorithm</div></div>
+
+        <h4 style="font-size:.82rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:.75rem 0 .6rem">AI-Generated Question Plan</h4>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span style="font-size:.85rem">C++ OOP & Memory</span><span class="badge badge-purple">8 Qs</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span style="font-size:.85rem">STL & Templates</span><span class="badge badge-cyan">5 Qs</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span style="font-size:.85rem">DSA (Graph, DP)</span><span class="badge badge-green">6 Qs</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span style="font-size:.85rem">Python (OOP, Libraries)</span><span class="badge badge-cyan">5 Qs</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span style="font-size:.85rem">SQL (Queries, Joins)</span><span class="badge badge-green">4 Qs</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:.5rem"><span style="font-size:.85rem">Resume Projects</span><span class="badge badge-orange">4 Qs</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="font-size:.85rem">Behavioral / HR</span><span class="badge badge-purple">5 Qs</span></div>
+          <div class="divider" style="margin:.75rem 0"></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span>37 Questions · ~40 min</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Drag and drop
+  const dz = document.getElementById('dropZone');
+  const fi = document.getElementById('fileInput');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+  fi.addEventListener('change', () => handleFile(fi.files[0]));
+
+  function handleFile(file) {
+    if (!file) return;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(1) + ' MB';
+    document.getElementById('uploadProgress').classList.add('show');
+    dz.style.display = 'none';
+    simulateUpload();
+  }
+
+  function simulateUpload() {
+    const bar = document.getElementById('uploadBar');
+    const pct = document.getElementById('uploadPct');
+    let p = 0;
+    const iv = setInterval(() => {
+      p = Math.min(p + Math.random() * 8, 100);
+      bar.style.width = p + '%';
+      pct.textContent = Math.floor(p) + '%';
+      if (p >= 100) { clearInterval(iv); runParseSteps(); }
+    }, 80);
+  }
+
+  function runParseSteps() {
+    const steps = ['ps1','ps2','ps3','ps4','ps5'];
+    let i = 0;
+    function next() {
+      if (i >= steps.length) {
+        document.getElementById('extractedData').classList.add('show');
+        document.getElementById('configSection').classList.add('show');
+        showToast('✅ Resume parsed! 37 questions generated.', 'success');
+        return;
+      }
+      const s = document.getElementById(steps[i]);
+      s.classList.remove('pending');
+      s.classList.add('loading');
+      s.querySelector('.ps-icon').innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px"></div>';
+      setTimeout(() => {
+        s.classList.remove('loading');
+        s.classList.add('done');
+        s.querySelector('.ps-icon').textContent = '✓';
+        i++;
+        setTimeout(next, 400);
+      }, 900 + Math.random() * 400);
+    }
+    next();
+  }
+
+  function selectDiff(el) {
+    document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  document.getElementById('qtypeRow').querySelectorAll('.qtype-btn').forEach(b => {
+    b.addEventListener('click', () => b.classList.toggle('active'));
+  });
+</script>
+</body>
+</html>

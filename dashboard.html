@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — PrepAI</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .dash-layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 62px); margin-top: 62px; }
+
+    /* SIDEBAR */
+    .dash-sidebar {
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 1.25rem .75rem; position: sticky; top: 62px;
+      height: calc(100vh - 62px); overflow-y: auto;
+    }
+    .dash-user { padding: .75rem; margin-bottom: 1rem; display: flex; gap: .75rem; align-items: center; }
+    .user-av { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg,var(--accent),var(--accent2)); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .user-name { font-weight: 700; font-size: .9rem; }
+    .user-tier { font-size: .74rem; color: var(--muted); }
+
+    /* MAIN */
+    .dash-main { padding: 2rem 2rem; overflow-y: auto; }
+    .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem; }
+    .dash-header h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: -1px; }
+    .dash-header p { color: var(--muted); font-size: .88rem; }
+
+    /* STAT CARDS */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+
+    /* CHARTS ROW */
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .chart-title { font-weight: 800; font-size: .95rem; margin-bottom: .25rem; }
+    .chart-sub { font-size: .8rem; color: var(--muted); margin-bottom: 1.25rem; }
+
+    /* RADAR */
+    canvas { display: block; }
+
+    /* SESSIONS TABLE */
+    .sessions-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .sessions-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-size: .75rem; font-weight: 700; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; padding: .6rem .85rem; text-align: left; border-bottom: 1px solid var(--border); }
+    td { padding: .85rem .85rem; font-size: .88rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface); }
+    .score-pill { padding: .2rem .65rem; border-radius: 100px; font-size: .78rem; font-weight: 800; }
+
+    /* BOTTOM GRID */
+    .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .weak-item { display: flex; align-items: center; gap: .75rem; padding: .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: .5rem; }
+    .weak-icon { font-size: 1.1rem; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: rgba(239,68,68,.1); flex-shrink: 0; }
+    .weak-info { flex: 1; }
+    .weak-name { font-size: .88rem; font-weight: 700; }
+    .weak-score { font-size: .78rem; color: var(--muted); }
+
+    /* STREAK CALENDAR */
+    .streak-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .streak-cell { aspect-ratio: 1; border-radius: 3px; background: var(--border); transition: background .2s; cursor: pointer; }
+    .streak-cell.done { background: var(--accent); opacity: .8; }
+    .streak-cell.today { background: var(--accent); box-shadow: 0 0 8px rgba(99,102,241,.5); opacity: 1; }
+    .streak-cell:hover { opacity: 1 !important; }
+
+    /* GAMIFICATION */
+    .badges-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .badge-item { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .6rem .75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: border-color .2s; }
+    .badge-item:hover { border-color: var(--accent); }
+    .badge-item span { font-size: 1.5rem; }
+    .badge-item small { font-size: .68rem; color: var(--muted); font-weight: 600; text-align: center; }
+    .badge-item.locked { opacity: .4; filter: grayscale(1); }
+
+    @media(max-width:1100px){ .charts-row { grid-template-columns: 1fr; } .stats-row { grid-template-columns: repeat(2,1fr); } .bottom-row { grid-template-columns: 1fr; } }
+    @media(max-width:760px){ .dash-layout { grid-template-columns: 1fr; } .dash-sidebar { display: none; } .stats-row { grid-template-columns: repeat(2,1fr); } }
+
+    /* SETTINGS MODAL */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 2rem; width: 100%; max-width: 460px; margin: 1rem;
+      transform: translateY(16px); transition: transform .25s;
+      box-shadow: 0 24px 60px rgba(0,0,0,.4);
+    }
+    .modal-overlay.open .modal-box { transform: translateY(0); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .modal-head h2 { font-size: 1.1rem; font-weight: 900; letter-spacing: -.5px; }
+    .modal-close { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--muted); line-height: 1; padding: .2rem; }
+    .modal-close:hover { color: var(--text); }
+    .form-group { margin-bottom: 1.1rem; }
+    .form-group label { display: block; font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .4px; text-transform: uppercase; margin-bottom: .4rem; }
+    .form-group input, .form-group select {
+      width: 100%; padding: .7rem 1rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: .92rem; outline: none;
+      transition: border-color .2s; box-sizing: border-box;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+    .form-group select option { background: var(--card); }
+    .modal-actions { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">PrepAI</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="dashboard.html" class="active">Dashboard</a></li>
+    <li><a href="upload.html">Upload Resume</a></li>
+    <li><a href="interview.html">Interview</a></li>
+    <li><a href="analysis.html">Analysis</a></li>
+    <li><a href="weakareas.html">Improve</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" data-toggle-theme><span class="theme-icon">☀️</span></button>
+    <a href="interview.html" class="btn btn-primary btn-sm">+ New Interview</a>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <!-- SIDEBAR -->
+  <div class="dash-sidebar">
+    <div class="dash-user">
+      <div class="user-av">AR</div>
+      <div>
+        <div class="user-name">Ayush Rathi</div>
+        <div class="user-tier">🏅 Pro Plan</div>
+      </div>
+    </div>
+    <div class="divider" style="margin-bottom:.75rem"></div>
+    <a href="dashboard.html" class="sidebar-item active"><span class="icon">📊</span>Dashboard</a>
+    <a href="upload.html" class="sidebar-item"><span class="icon">📄</span>Upload Resume</a>
+    <a href="interview.html" class="sidebar-item"><span class="icon">🎤</span>New Interview</a>
+    <a href="analysis.html" class="sidebar-item"><span class="icon">🧠</span>Last Analysis</a>
+    <a href="weakareas.html" class="sidebar-item"><span class="icon">🔍</span>Weak Areas</a>
+    <div class="divider" style="margin:.75rem 0"></div>
+    <div class="sidebar-label">Topics</div>
+    <a href="#" class="sidebar-item"><span class="icon">⚙️</span>C++ Core</a>
+    <a href="#" class="sidebar-item"><span class="icon">📚</span>DSA</a>
+    <a href="#" class="sidebar-item"><span class="icon">🏗️</span>System Design</a>
+    <a href="#" class="sidebar-item"><span class="icon">🤝</span>Behavioral</a>
+    <div class="divider" style="margin:.75rem 0"></div>
+    <a href="#" class="sidebar-item" onclick="openSettings();return false;"><span class="icon">⚙️</span>Settings</a>
+    <a href="login.html" class="sidebar-item"><span class="icon">🚪</span>Log Out</a>
+  </div>
+
+  <!-- MAIN -->
+  <div class="dash-main">
+    <div class="dash-header">
+      <div>
+        <h1>Welcome, Ayush Rathi 👋</h1>
+        <p>No sessions yet. Start your first interview to see your analytics here.</p>
+      </div>
+      <a href="interview.html" class="btn btn-primary btn-sm">🎤 Start First Interview</a>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Overall Score</div>
+        <div class="stat-value" style="color:var(--muted)">—</div>
+        <div class="stat-delta" style="color:var(--muted)">No sessions yet</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sessions Done</div>
+        <div class="stat-value" style="color:var(--muted)">0</div>
+        <div class="stat-delta" style="color:var(--muted)">Complete your first session</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Streak 🔥</div>
+        <div class="stat-value" style="color:var(--muted)">0 days</div>
+        <div class="stat-delta" style="color:var(--muted)">Practice daily to build a streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Weak Areas</div>
+        <div class="stat-value" style="color:var(--muted)">—</div>
+        <div class="stat-delta" style="color:var(--muted)">Detected after first session</div>
+      </div>
+    </div>
+
+    <!-- CHARTS EMPTY STATE -->
+    <div class="charts-row">
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;text-align:center;gap:1rem">
+        <div style="font-size:3rem;opacity:.3">📡</div>
+        <div style="font-weight:800;font-size:.95rem">Skill Radar</div>
+        <div style="color:var(--muted);font-size:.88rem;max-width:240px">Your topic-wise skill radar will appear after you complete your first interview session.</div>
+        <a href="upload.html" class="btn btn-outline btn-sm">Upload Resume to Begin</a>
+      </div>
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;text-align:center;gap:1rem">
+        <div style="font-size:3rem;opacity:.3">📈</div>
+        <div style="font-weight:800;font-size:.95rem">Score Trend</div>
+        <div style="color:var(--muted);font-size:.88rem;max-width:240px">Your score improvement graph will populate as you complete more sessions over time.</div>
+        <a href="interview.html" class="btn btn-outline btn-sm">Start Interview</a>
+      </div>
+    </div>
+
+    <!-- SESSIONS TABLE EMPTY STATE -->
+    <div class="sessions-card">
+      <div class="sessions-head">
+        <div>
+          <div style="font-weight:800;font-size:.95rem">Recent Sessions</div>
+          <div style="font-size:.8rem;color:var(--muted)">Your completed mock interview sessions will appear here</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1rem;text-align:center;gap:1rem">
+        <div style="font-size:3rem;opacity:.25">🎤</div>
+        <div style="font-weight:700;font-size:.95rem">No sessions yet</div>
+        <div style="color:var(--muted);font-size:.88rem;max-width:340px">Complete a mock interview to see your session history, scores, confidence ratings, and C++ accuracy here.</div>
+        <a href="upload.html" class="btn btn-primary btn-sm">🚀 Start your first interview</a>
+      </div>
+    </div>
+
+    <!-- TOPICS OVERVIEW -->
+    <div class="sessions-card" style="margin-bottom:1.5rem">
+      <div class="sessions-head">
+        <div>
+          <div style="font-weight:800;font-size:.95rem">📚 Topics Overview</div>
+          <div style="font-size:.8rem;color:var(--muted)">Your practice progress across all interview topics</div>
+        </div>
+        <a href="interview.html" class="btn btn-outline btn-sm">Practice a Topic</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem">
+
+        <!-- C++ Core -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.1rem">
+          <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.85rem">
+            <div style="width:36px;height:36px;border-radius:9px;background:rgba(99,102,241,.12);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">⚙️</div>
+            <div>
+              <div style="font-weight:800;font-size:.9rem">C++ Core</div>
+              <div style="font-size:.74rem;color:var(--muted)">OOP · Pointers · RAII · Templates</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:.3rem">
+            <span>Progress</span><span>0 / 40 Qs</span>
+          </div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" style="width:0%;background:#6366f1"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:.78rem;font-weight:700;color:var(--muted)">Not started</span>
+            <a href="interview.html" class="btn btn-outline btn-sm" style="font-size:.75rem;padding:.25rem .65rem">Practice →</a>
+          </div>
+        </div>
+
+        <!-- DSA -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.1rem">
+          <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.85rem">
+            <div style="width:36px;height:36px;border-radius:9px;background:rgba(6,182,212,.1);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">📚</div>
+            <div>
+              <div style="font-weight:800;font-size:.9rem">DSA</div>
+              <div style="font-size:.74rem;color:var(--muted)">Arrays · Trees · Graphs · DP</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:.3rem">
+            <span>Progress</span><span>0 / 35 Qs</span>
+          </div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" style="width:0%;background:#06b6d4"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:.78rem;font-weight:700;color:var(--muted)">Not started</span>
+            <a href="interview.html" class="btn btn-outline btn-sm" style="font-size:.75rem;padding:.25rem .65rem">Practice →</a>
+          </div>
+        </div>
+
+        <!-- System Design -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.1rem">
+          <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.85rem">
+            <div style="width:36px;height:36px;border-radius:9px;background:rgba(245,158,11,.1);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🏗️</div>
+            <div>
+              <div style="font-weight:800;font-size:.9rem">System Design</div>
+              <div style="font-size:.74rem;color:var(--muted)">Scalability · APIs · Databases</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:.3rem">
+            <span>Progress</span><span>0 / 20 Qs</span>
+          </div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" style="width:0%;background:#f59e0b"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:.78rem;font-weight:700;color:var(--muted)">Not started</span>
+            <a href="interview.html" class="btn btn-outline btn-sm" style="font-size:.75rem;padding:.25rem .65rem">Practice →</a>
+          </div>
+        </div>
+
+        <!-- Behavioral -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.1rem">
+          <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.85rem">
+            <div style="width:36px;height:36px;border-radius:9px;background:rgba(139,92,246,.1);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🤝</div>
+            <div>
+              <div style="font-weight:800;font-size:.9rem">Behavioral</div>
+              <div style="font-size:.74rem;color:var(--muted)">STAR · Leadership · Teamwork</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:.3rem">
+            <span>Progress</span><span>0 / 25 Qs</span>
+          </div>
+          <div class="prog-bar" style="margin-bottom:.85rem"><div class="prog-bar-fill" style="width:0%;background:#8b5cf6"></div></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:.78rem;font-weight:700;color:var(--muted)">Not started</span>
+            <a href="interview.html" class="btn btn-outline btn-sm" style="font-size:.75rem;padding:.25rem .65rem">Practice →</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW EMPTY STATE -->
+    <div class="bottom-row">
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;text-align:center;gap:.75rem">
+        <div style="font-size:2.5rem;opacity:.25">🔍</div>
+        <div style="font-weight:800;font-size:.95rem">Weak Areas</div>
+        <div style="color:var(--muted);font-size:.85rem;max-width:260px">AI will detect your weak topics after your first session and show a personalised improvement plan.</div>
+        <a href="weakareas.html" class="btn btn-outline btn-sm">Preview Improvement Plan</a>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:.25rem">🔥 Activity Streak</div>
+        <div class="chart-sub" style="margin-bottom:1rem">Last 4 weeks of practice activity</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:.5rem">
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">M</div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">T</div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">W</div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">T</div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">F</div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">S</div>
+          <div style="font-size:.65rem;color:var(--muted);text-align:center">S</div>
+        </div>
+        <div class="streak-grid" id="streakGrid"></div>
+        <div style="margin-top:1.5rem">
+          <div class="chart-title" style="margin-bottom:.75rem">🏆 Badges</div>
+          <div class="badges-row">
+            <div class="badge-item locked tooltip" data-tip="Complete 10 sessions"><span>🎯</span><small>Sharpshooter</small></div>
+            <div class="badge-item locked tooltip" data-tip="Achieve a 7-day streak"><span>🔥</span><small>On Fire</small></div>
+            <div class="badge-item locked tooltip" data-tip="Score 100% on a question"><span>⭐</span><small>Perfectionist</small></div>
+            <div class="badge-item locked tooltip" data-tip="Score 90%+ in HR round"><span>🗣️</span><small>Communicator</small></div>
+            <div class="badge-item locked tooltip" data-tip="Complete 25 sessions"><span>🏅</span><small>Veteran</small></div>
+            <div class="badge-item locked tooltip" data-tip="Score 90%+ in C++"><span>⚡</span><small>C++ Master</small></div>
+          </div>
+          <div style="font-size:.78rem;color:var(--muted);margin-top:.75rem;text-align:center">Complete interviews to unlock badges</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="handleOverlayClick(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>⚙️ Account Settings</h2>
+      <button class="modal-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="settingName" placeholder="e.g. Ayush Rathi" value="Ayush Rathi"/>
+    </div>
+    <div class="form-group">
+      <label>Age</label>
+      <input type="number" id="settingAge" placeholder="e.g. 21" min="10" max="80" value=""/>
+    </div>
+    <div class="form-group">
+      <label>Gmail</label>
+      <input type="email" id="settingEmail" placeholder="e.g. ayush@gmail.com" value=""/>
+    </div>
+    <div class="form-group">
+      <label>Course</label>
+      <select id="settingCourse">
+        <option value="">Select your course</option>
+        <option value="B.Tech CSE">B.Tech CSE</option>
+        <option value="B.Tech IT">B.Tech IT</option>
+        <option value="B.Tech ECE">B.Tech ECE</option>
+        <option value="MCA">MCA</option>
+        <option value="M.Tech CSE">M.Tech CSE</option>
+        <option value="BCA">BCA</option>
+        <option value="B.Sc CS">B.Sc Computer Science</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Empty streak grid — all cells unlit except today marker
+  const grid = document.getElementById('streakGrid');
+  for (let i = 0; i < 28; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'streak-cell' + (i === 27 ? ' today' : '');
+    cell.style.opacity = i === 27 ? '1' : '.3';
+    grid.appendChild(cell);
+  }
+
+  // Settings modal
+  function openSettings() {
+    document.getElementById('settingsModal').classList.add('open');
+  }
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('settingsModal')) closeSettings();
+  }
+  function saveSettings() {
+    const name   = document.getElementById('settingName').value.trim();
+    const age    = document.getElementById('settingAge').value.trim();
+    const email  = document.getElementById('settingEmail').value.trim();
+    const course = document.getElementById('settingCourse').value;
+
+    if (!name) { showToast('Name cannot be empty.', 'error'); return; }
+
+    // Update sidebar avatar initials
+    const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    document.querySelector('.user-av').textContent = initials;
+    document.querySelector('.user-name').textContent = name;
+
+    // Update welcome heading (first word = first name)
+    const firstName = name.split(' ')[0];
+    const heading = document.querySelector('.dash-header h1');
+    if (heading) heading.textContent = 'Welcome, ' + firstName + ' 👋';
+
+    // Update tier line with course if provided
+    if (course) {
+      document.querySelector('.user-tier').textContent = '🏅 ' + course;
+    }
+
+    closeSettings();
+    showToast('Settings saved successfully!', 'success');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weak Areas & Improvement — PrepAI</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .improve-page { padding: 90px 6vw 4rem; max-width: 1200px; margin: 0 auto; }
+
+    /* HERO BANNER */
+    .improve-banner {
+      background: linear-gradient(135deg, rgba(239,68,68,.1), rgba(245,158,11,.07));
+      border: 1px solid rgba(239,68,68,.2); border-radius: 18px;
+      padding: 2rem 2.5rem; margin-bottom: 2rem;
+      display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+    }
+    .improve-banner .banner-icon { font-size: 3rem; }
+    .banner-text h2 { font-size: 1.5rem; font-weight: 900; letter-spacing: -1px; margin-bottom: .3rem; }
+    .banner-text p { color: var(--muted); font-size: .9rem; }
+    .banner-stats { display: flex; gap: 2rem; margin-left: auto; flex-wrap: wrap; }
+    .ban-stat { text-align: center; }
+    .ban-num { font-size: 2rem; font-weight: 900; letter-spacing: -1.5px; }
+    .ban-label { font-size: .75rem; color: var(--muted); font-weight: 600; }
+
+    /* LAYOUT */
+    .improve-layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; }
+    .weak-list-panel { display: flex; flex-direction: column; gap: .5rem; }
+
+    /* WEAK AREA CARD */
+    .wa-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.25rem; cursor: pointer; transition: all .25s; position: relative; overflow: hidden;
+    }
+    .wa-card::before { content: ''; position: absolute; left:0;top:0;bottom:0;width:3px; background: var(--border); transition: background .3s; }
+    .wa-card:hover, .wa-card.selected { border-color: rgba(239,68,68,.3); }
+    .wa-card.selected::before { background: var(--danger); }
+    .wa-card.medium::before { background: var(--warn); }
+    .wa-card.medium { border-color: rgba(245,158,11,.2); }
+    .wa-card.medium.selected { border-color: rgba(245,158,11,.4); }
+    .wa-card.low::before { background: var(--success); }
+
+    .wa-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .85rem; }
+    .wa-icon { width: 38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0; }
+    .wa-icon.high   { background: rgba(239,68,68,.12); }
+    .wa-icon.medium { background: rgba(245,158,11,.12); }
+    .wa-icon.low    { background: rgba(16,185,129,.12); }
+    .wa-name { font-weight: 800; font-size: .9rem; }
+    .wa-severity { font-size: .72rem; font-weight: 700; }
+    .wa-score-row { display: flex; align-items: center; gap: .75rem; }
+    .wa-score-num { font-size: 1.5rem; font-weight: 900; letter-spacing: -1px; flex-shrink: 0; }
+    .wa-prog { flex: 1; }
+
+    /* DETAIL PANEL */
+    .detail-panel { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .detail-header {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem;
+    }
+    .detail-header h2 { font-size: 1.25rem; font-weight: 900; letter-spacing: -1px; margin-bottom: .35rem; }
+    .detail-header p { color: var(--muted); font-size: .88rem; margin-bottom: 1rem; }
+    .detail-meta { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .dm-item { text-align: center; }
+    .dm-val { font-size: 1.4rem; font-weight: 900; }
+    .dm-label { font-size: .72rem; color: var(--muted); font-weight: 600; }
+
+    /* PRACTICE QUESTIONS */
+    .pq-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .pq-title { font-weight: 800; font-size: .95rem; margin-bottom: 1rem; }
+    .pq-item {
+      display: flex; align-items: flex-start; gap: .75rem; padding: .85rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      margin-bottom: .5rem; cursor: pointer; transition: border-color .2s;
+    }
+    .pq-item:hover { border-color: var(--accent); }
+    .pq-num { width: 24px;height:24px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;flex-shrink:0;color:var(--muted); }
+    .pq-text { flex: 1; font-size: .88rem; font-weight: 600; line-height: 1.5; }
+    .pq-diff { font-size: .72rem; font-weight: 700; color: var(--muted); margin-top: .2rem; }
+
+    /* RESOURCES */
+    .res-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .75rem; }
+    .res-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 1rem; cursor: pointer; transition: all .2s; display: flex; flex-direction: column; gap: .35rem;
+    }
+    .res-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .res-type { font-size: .7rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .res-name { font-size: .88rem; font-weight: 700; }
+    .res-desc { font-size: .78rem; color: var(--muted); }
+    .res-dur { font-size: .72rem; color: var(--muted2); }
+
+    /* AI TIPS */
+    .tips-card { background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(6,182,212,.05)); border: 1px solid rgba(99,102,241,.2); border-radius: var(--radius); padding: 1.5rem; }
+    .tips-card h4 { font-weight: 800; margin-bottom: 1rem; }
+    .tip-item { display: flex; gap: .75rem; padding: .75rem; background: rgba(255,255,255,.03); border-radius: var(--radius-sm); margin-bottom: .5rem; font-size: .88rem; line-height: 1.6; }
+    .tip-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+    /* PROGRESS PLAN */
+    .plan-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .plan-steps { margin-top: .75rem; }
+    .plan-step { display: flex; gap: 1rem; align-items: flex-start; padding-bottom: 1rem; position: relative; }
+    .plan-step:not(:last-child)::after { content: ''; position: absolute; left:15px;top:32px;bottom:0;width:2px;background:var(--border); }
+    .ps-dot { width: 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:800;flex-shrink:0;z-index:1; }
+    .ps-dot.done { background:var(--success);color:#fff; }
+    .ps-dot.active { background:var(--accent);color:#fff;box-shadow:0 0 12px rgba(99,102,241,.4); }
+    .ps-dot.pending { background:var(--border);color:var(--muted); }
+    .ps-content h5 { font-weight: 700; font-size: .9rem; margin-bottom: .2rem; }
+    .ps-content p { font-size: .8rem; color: var(--muted); }
+    .ps-content .ps-time { font-size: .72rem; color: var(--accent); font-weight: 600; margin-top: .2rem; }
+
+    @media(max-width:960px){ .improve-layout{grid-template-columns:1fr;} .res-grid{grid-template-columns:1fr;} }
+    @media(max-width:640px){ .improve-banner{flex-direction:column;} .banner-stats{margin:0;} .detail-meta{gap:1rem;} }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">PrepAI</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="dashboard.html">Dashboard</a></li>
+    <li><a href="upload.html">Upload Resume</a></li>
+    <li><a href="interview.html">Interview</a></li>
+    <li><a href="analysis.html">Analysis</a></li>
+    <li><a href="weakareas.html" class="active">Improve</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" data-toggle-theme><span class="theme-icon">☀️</span></button>
+    <a href="interview.html" class="btn btn-primary btn-sm">Practice Now</a>
+  </div>
+</nav>
+
+<div class="improve-page page">
+  <!-- BANNER — Empty State -->
+  <div class="improve-banner reveal">
+    <div class="banner-icon">🔍</div>
+    <div class="banner-text">
+      <h2>Your Personalized Improvement Plan</h2>
+      <p>Complete your first mock interview and AI will detect your weak areas and build a targeted study roadmap.</p>
+    </div>
+    <div class="banner-stats">
+      <div class="ban-stat"><div class="ban-num" style="color:var(--muted);opacity:.4">—</div><div class="ban-label">Weak Areas</div></div>
+      <div class="ban-stat"><div class="ban-num" style="color:var(--muted);opacity:.4">—</div><div class="ban-label">Practice Qs</div></div>
+      <div class="ban-stat"><div class="ban-num" style="color:var(--muted);opacity:.4">—</div><div class="ban-label">Avg Gain</div></div>
+    </div>
+  </div>
+
+  <!-- EMPTY STATE — full width -->
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 2rem;text-align:center;gap:1.25rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius)">
+    <div style="font-size:4rem;opacity:.2">🗺️</div>
+    <div style="font-weight:900;font-size:1.2rem;letter-spacing:-.5px">No improvement plan yet</div>
+    <div style="color:var(--muted);font-size:.9rem;max-width:420px;line-height:1.7">After your first mock interview, PrepAI will automatically identify your weak topics, generate personalized practice questions, suggest learning resources, and build a step-by-step improvement roadmap.</div>
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;margin-top:.5rem">
+      <a href="upload.html" class="btn btn-primary btn-md">🚀 Upload Resume & Start</a>
+      <a href="interview.html" class="btn btn-outline btn-md">🎤 Jump to Interview</a>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
